@@ -129,6 +129,11 @@ public final class TerminalRow {
         }
     }
 
+    /** Whether this column is the second half of a double-width character. */
+    boolean isWideTail(int column) {
+        return column > 0 && wideDisplayCharacterStartingAt(column - 1);
+    }
+
     private boolean wideDisplayCharacterStartingAt(int column) {
         for (int currentCharIndex = 0, currentColumn = 0; currentCharIndex < mSpaceUsed; ) {
             char c = mText[currentCharIndex++];

@@ -427,6 +427,9 @@ public final class TerminalEmulator {
      */
     private int mScrollCounter = 0;
 
+    /** See {@link #getLiveTopLine()}. */
+    private long mLiveTopLine = 0;
+
     /** The cached value for this emulator for `TerminalView.mTopRow` as sessions/emulators may be switched.*/
     private int mTopRow;
 
@@ -3074,6 +3077,8 @@ public final class TerminalEmulator {
             mScreen.blockSet(mLeftMargin, mBottomMargin - 1, mRightMargin - mLeftMargin, 1, ' ', currentStyle);
         } else {
             mScreen.scrollDownOneLine(mTopMargin, mBottomMargin, currentStyle);
+            // Lines of the alternate buffer are lost, not kept in the history: they get no number.
+            if (!isAlternateBufferActive()) mLiveTopLine++;
         }
     }
 
@@ -3455,6 +3460,15 @@ public final class TerminalEmulator {
         mCursorRow = Math.max(0, Math.min(row, mRows - 1));
         mCursorCol = Math.max(0, Math.min(col, mColumns - 1));
         mAboutToAutoWrap = false;
+    }
+
+    /**
+     * The number of the line at the top of the screen, counting every line that ever scrolled into the
+     * history, so that a line keeps its number while output flows. Unlike {@link #getScrollCounter()},
+     * it is never cleared. Resizing the terminal wraps lines anew and makes earlier numbers void.
+     */
+    public long getLiveTopLine() {
+        return mLiveTopLine;
     }
 
     public int getScrollCounter() {
