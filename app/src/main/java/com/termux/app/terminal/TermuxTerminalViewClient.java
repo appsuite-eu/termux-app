@@ -88,14 +88,22 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
     public void onCreate() {
         onReloadProperties();
 
+        updateMinimumSize();
         mActivity.getTerminalView().setTextSize(mActivity.getPreferences().getFontSize());
         mActivity.getTerminalView().setKeepScreenOn(mActivity.getPreferences().shouldKeepScreenOn());
+    }
+
+    private void updateMinimumSize() {
+        boolean enabled = mActivity.getPreferences().isTerminalMinimumSizeEnabled();
+        mActivity.getTerminalView().setMinimumSize(enabled ? 80 : 4, enabled ? 25 : 4);
     }
 
     /**
      * Should be called when mActivity.onStart() is called
      */
     public void onStart() {
+        updateMinimumSize(); // It may have been changed in the settings.
+
         // Set {@link TerminalView#TERMINAL_VIEW_KEY_LOGGING_ENABLED} value
         // Also required if user changed the preference from {@link TermuxSettings} activity and returns
         boolean isTerminalViewKeyLoggingEnabled = mActivity.getPreferences().isTerminalViewKeyLoggingEnabled();

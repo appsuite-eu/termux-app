@@ -97,6 +97,14 @@ public final class TermuxPreferenceConstants {
 
 
         /**
+         * Defines the key for whether the terminal has at least 80 columns and 25 rows, with a smaller
+         * text if needed.
+         */
+        public static final String KEY_TERMINAL_MINIMUM_SIZE =  "terminal_minimum_size";
+        public static final boolean DEFAULT_TERMINAL_MINIMUM_SIZE = true;
+
+
+        /**
          * Defines the key for whether to show terminal toolbar containing extra keys and text input field.
          */
         public static final String KEY_SHOW_TERMINAL_TOOLBAR = "show_extra_keys";

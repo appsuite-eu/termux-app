@@ -36,6 +36,7 @@ android {
         implementation "io.noties.markwon:recycler:$markwonVersion"
         implementation 'com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava'
 
+        implementation project(":afc")
         implementation project(":terminal-view")
         implementation project(":termux-shared")
     }
@@ -84,10 +85,20 @@ android {
             storePassword 'xrj45yWGLbsO7W0v'
             keyPassword 'xrj45yWGLbsO7W0v'
         }
+        // The key of this fork's releases, given by the environment; without it they are left unsigned.
+        if (System.getenv('TERMUX_AFC_KEYSTORE')) {
+            release {
+                storeFile file(System.getenv('TERMUX_AFC_KEYSTORE'))
+                keyAlias 'termux-afc'
+                storePassword System.getenv('TERMUX_AFC_KEYSTORE_PASSWORD')
+                keyPassword System.getenv('TERMUX_AFC_KEYSTORE_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
         release {
+            signingConfig signingConfigs.findByName('release')
             minifyEnabled true
             shrinkResources false // Reproducible builds
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

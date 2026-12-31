@@ -27,6 +27,7 @@ import android.widget.RelativeLayout;
 import android.widget.Toast;
 
 import com.termux.R;
+import com.termux.app.afc.AfcTerminal;
 import com.termux.app.api.file.FileReceiverActivity;
 import com.termux.app.terminal.TermuxActivityRootView;
 import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
@@ -243,6 +244,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         setTermuxTerminalViewAndClients();
 
+        setAfcTerminal();
+
         setTerminalToolbarView(savedInstanceState);
 
         setSettingsButtonView();
@@ -331,6 +334,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         if (mIsInvalidState) return;
 
         mIsVisible = false;
+        updateAfcTerminal();
 
         if (mTermuxTerminalSessionActivityClient != null)
             mTermuxTerminalSessionActivityClient.onStop();
@@ -363,6 +367,41 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         } catch (Exception e) {
             // ignore.
         }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        updateAfcTerminal();
+    }
+
+    /** Tells the accessibility channel whether the terminal is what the user is facing. */
+    private void updateAfcTerminal() {
+        if (mTerminalView == null) return;
+        if (mIsVisible && hasWindowFocus() && !getDrawer().isDrawerVisible(Gravity.LEFT))
+            AfcTerminal.getInstance().onTerminalShown(mTerminalView);
+        else
+            AfcTerminal.getInstance().onTerminalHidden(mTerminalView);
+    }
+
+    private void setAfcTerminal() {
+        mTerminalView.setOnScreenChangedListener(() -> AfcTerminal.getInstance().onScreenChanged(mTerminalView));
+        getDrawer().addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
+            @Override
+            public void onDrawerStateChanged(int newState) {
+                updateAfcTerminal();
+            }
+
+            @Override
+            public void onDrawerOpened(@NonNull View drawerView) {
+                updateAfcTerminal();
+            }
+
+            @Override
+            public void onDrawerClosed(@NonNull View drawerView) {
+                updateAfcTerminal();
+            }
+        });
     }
 
     @Override

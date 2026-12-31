@@ -10,6 +10,11 @@
             app:summaryOn="@string/termux_terminal_view_terminal_margin_adjustment_on"
             app:title="@string/termux_terminal_view_terminal_margin_adjustment_title" />
 
+        <SwitchPreferenceCompat
+            app:key="terminal_minimum_size"
+            app:summary="@string/termux_terminal_view_minimum_size_summary"
+            app:title="@string/termux_terminal_view_minimum_size_title" />
+
     </PreferenceCategory>
 
 </PreferenceScreen>

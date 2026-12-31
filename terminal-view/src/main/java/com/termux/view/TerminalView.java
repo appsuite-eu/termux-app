@@ -27,6 +27,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewTreeObserver;
 import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.autofill.AutofillManager;
 import android.view.autofill.AutofillValue;
 import android.view.inputmethod.BaseInputConnection;
@@ -124,6 +125,25 @@ public final class TerminalView extends View {
     private String[] mAutoFillHints = new String[0];
 
     private final boolean mAccessibilityEnabled;
+
+    /**
+     * Set in the extras of this view's accessibility node: a screen reader that reads the terminal
+     * through the Accessibility Fast Channel knows from it that its focus is on the terminal, and not
+     * on another view of the app.
+     */
+    public static final String EXTRA_AFC_TERMINAL = "eu.appsuite.a11y.afc.terminal";
+
+    /** Told each time what the terminal shows may have changed. */
+    private Runnable mOnScreenChanged;
+
+    /** The text size that was asked for. The one of {@link #mRenderer} is smaller if it has to be. */
+    private int mWantedTextSize;
+
+    /** The terminal has at least this many columns and rows, with a smaller text if needed. */
+    private int mMinColumns = 4, mMinRows = 4;
+
+    /** The text is not made smaller than this, in pixels: what does not fit is then not drawn. */
+    private static final int SMALLEST_TEXT_SIZE = 4;
 
     /** The {@link KeyEvent} is generated from a virtual keyboard, like manually with the {@link KeyEvent#KeyEvent(int, int)} constructor. */
     public final static int KEY_EVENT_SOURCE_VIRTUAL_KEYBOARD = KeyCharacterMap.VIRTUAL_KEYBOARD; // -1
@@ -497,6 +517,22 @@ public final class TerminalView extends View {
 
         invalidate();
         if (mAccessibilityEnabled) setContentDescription(getText());
+        notifyScreenChanged();
+    }
+
+    /** @param onScreenChanged run on the main thread after each change of the screen, size or session. */
+    public void setOnScreenChangedListener(Runnable onScreenChanged) {
+        mOnScreenChanged = onScreenChanged;
+    }
+
+    private void notifyScreenChanged() {
+        if (mOnScreenChanged != null) mOnScreenChanged.run();
+    }
+
+    @Override
+    public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+        super.onInitializeAccessibilityNodeInfo(info);
+        info.getExtras().putBoolean(EXTRA_AFC_TERMINAL, true);
     }
 
     /** This must be called by the hosting activity in {@link Activity#onContextMenuClosed(Menu)}
@@ -513,8 +549,47 @@ public final class TerminalView extends View {
      * @param textSize the new font size, in density-independent pixels.
      */
     public void setTextSize(int textSize) {
+        mWantedTextSize = textSize;
         mRenderer = new TerminalRenderer(textSize, mRenderer == null ? Typeface.MONOSPACE : mRenderer.mTypeface);
         updateSize();
+    }
+
+    /**
+     * Sets the size under which the terminal does not go: the text is made smaller for it to fit.
+     * It takes effect at once.
+     */
+    public void setMinimumSize(int columns, int rows) {
+        columns = Math.max(4, columns);
+        rows = Math.max(4, rows);
+        if (columns == mMinColumns && rows == mMinRows) return;
+        mMinColumns = columns;
+        mMinRows = rows;
+        if (mRenderer != null) {
+            updateSize();
+            invalidate();
+        }
+    }
+
+    /** Uses the largest text, up to the wanted one, with which the smallest terminal allowed fits. */
+    private void fitTextSize(int viewWidth, int viewHeight) {
+        int size = mWantedTextSize;
+        TerminalRenderer renderer = mRenderer.mTextSize == size ? mRenderer : new TerminalRenderer(size, mRenderer.mTypeface);
+        while (size > SMALLEST_TEXT_SIZE && !fits(renderer, viewWidth, viewHeight)) {
+            // Close to the right size at once, then one by one.
+            float ratio = Math.min(viewWidth / (mMinColumns * renderer.mFontWidth),
+                viewHeight / (float) (mMinRows * renderer.mFontLineSpacing + renderer.mFontLineSpacingAndAscent));
+            size = Math.max(SMALLEST_TEXT_SIZE, Math.min(size - 1, (int) Math.ceil(size * ratio)));
+            renderer = new TerminalRenderer(size, mRenderer.mTypeface);
+        }
+        if (renderer.mTextSize != mRenderer.mTextSize) {
+            mRenderer = renderer;
+            invalidate();
+        }
+    }
+
+    private boolean fits(TerminalRenderer renderer, int viewWidth, int viewHeight) {
+        return (int) (viewWidth / renderer.mFontWidth) >= mMinColumns
+            && (viewHeight - renderer.mFontLineSpacingAndAscent) / renderer.mFontLineSpacing >= mMinRows;
     }
 
     public void setTypeface(Typeface newTypeface) {
@@ -987,9 +1062,15 @@ public final class TerminalView extends View {
         int viewHeight = getHeight();
         if (viewWidth == 0 || viewHeight == 0 || mTermSession == null) return;
 
-        // Set to 80 and 24 if you want to enable vttest.
-        int newColumns = Math.max(4, (int) (viewWidth / mRenderer.mFontWidth));
-        int newRows = Math.max(4, (viewHeight - mRenderer.mFontLineSpacingAndAscent) / mRenderer.mFontLineSpacing);
+        fitTextSize(viewWidth, viewHeight);
+
+        int newColumns = (int) (viewWidth / mRenderer.mFontWidth);
+        if (mRenderer.mTextSize < mWantedTextSize) {
+            // The text was made smaller for the rows to fit: that is no reason for endless lines.
+            newColumns = Math.min(newColumns, (int) (viewWidth / new TerminalRenderer(mWantedTextSize, mRenderer.mTypeface).mFontWidth));
+        }
+        newColumns = Math.max(mMinColumns, newColumns);
+        int newRows = Math.max(mMinRows, (viewHeight - mRenderer.mFontLineSpacingAndAscent) / mRenderer.mFontLineSpacing);
 
         if (mEmulator == null || (newColumns != mEmulator.mColumns || newRows != mEmulator.mRows)) {
             mTermSession.updateSize(newColumns, newRows, (int) mRenderer.getFontWidth(), mRenderer.getFontLineSpacing());
@@ -1015,6 +1096,7 @@ public final class TerminalView extends View {
 
             scrollTo(0, 0);
             invalidate();
+            notifyScreenChanged();
         }
     }
 

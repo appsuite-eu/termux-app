@@ -197,6 +197,9 @@
             <string name="termux_terminal_view_view_header">View</string>
 
                 <!-- Terminal View Margin Adjustment -->
+                <string name="termux_terminal_view_minimum_size_title">At Least 80 Columns and 25 Rows</string>
+                <string name="termux_terminal_view_minimum_size_summary">The text is made smaller if needed. When off, the size depends on the text size and on the screen.</string>
+
                 <string name="termux_terminal_view_terminal_margin_adjustment_title">Terminal Margin Adjustment</string>
                 <string name="termux_terminal_view_terminal_margin_adjustment_off">Terminal margin adjustment will be disabled.</string>
                 <string name="termux_terminal_view_terminal_margin_adjustment_on">Terminal margin adjustment will be enabled.

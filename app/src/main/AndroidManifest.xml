@@ -197,6 +197,17 @@
             android:name=".app.TermuxService"
             android:exported="false" />
 
+        <!-- Opened by a screen reader; the service itself checks that the caller is an accessibility
+             service enabled by the user. -->
+        <service
+            android:name=".app.afc.AfcTerminalService"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="eu.appsuite.a11y.afc.BIND_TERMINAL" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".app.RunCommandService"
             android:exported="true"

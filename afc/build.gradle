@@ -1,0 +1,45 @@
+apply plugin: 'com.android.library'
+
+// Accessibility Fast Channel (AFC): the shared memory transport a screen reader uses to read the
+// terminal's character grid. The C++ sources and the AIDL files are shared verbatim with the reader.
+android {
+    namespace "eu.appsuite.a11y.afc"
+
+    compileSdkVersion project.properties.compileSdkVersion.toInteger()
+    ndkVersion = System.getenv("JITPACK_NDK_VERSION") ?: project.properties.ndkVersion
+
+    defaultConfig {
+        minSdkVersion project.properties.minSdkVersion.toInteger()
+        targetSdkVersion project.properties.targetSdkVersion.toInteger()
+        consumerProguardFiles 'consumer-rules.pro'
+
+        externalNativeBuild {
+            ndkBuild {
+                cppFlags "-std=c++17", "-Wall", "-Wextra", "-Os", "-fno-exceptions", "-fno-rtti"
+            }
+        }
+
+        ndk {
+            abiFilters 'x86', 'x86_64', 'armeabi-v7a', 'arm64-v8a'
+        }
+    }
+
+    buildFeatures {
+        aidl true
+    }
+
+    externalNativeBuild {
+        ndkBuild {
+            path "src/main/cpp/Android.mk"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    implementation "androidx.annotation:annotation:1.9.0"
+}
